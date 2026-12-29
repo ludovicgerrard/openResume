@@ -1,4 +1,5 @@
 use serde::Serialize;
+use tauri::Manager;
 
 /// Response payload for the `ping` health command.
 ///
@@ -24,6 +25,16 @@ fn ping() -> PingResponse {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .setup(|app| {
+            // Debug console for testing/debugging only (scripts/dev-windows.ps1).
+            // Release builds never open DevTools; the `devtools` feature is
+            // required for this API and is harmless when not called.
+            #[cfg(debug_assertions)]
+            if let Some(window) = app.get_webview_window("main") {
+                window.open_devtools();
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![ping])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

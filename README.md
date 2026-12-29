@@ -31,6 +31,9 @@ pnpm verify                # lint, format check, typecheck, tests, build,
                            # cargo fmt/clippy/test
 ```
 
+On Windows, for testing/debugging only (debug build, console kept open,
+WebView DevTools auto-opened): `powershell -ExecutionPolicy Bypass -File scripts\dev-windows.ps1`.
+
 ## Docs
 
 - `docs/CV_Resume_Builder_SDD.md` — implementation specification
