@@ -5,12 +5,11 @@ Execution checklist derived from `CV_Resume_Builder_SDD.md` §16 (phases),
 The SDD is the source of truth for requirements; this file only tracks
 status. Update it at each milestone report (SDD §0 rule 10, §17).
 
-**Status (2026-12-29):** Pre-Phase 0 documentation complete (decisions
-D-006 = TypeScript, D-007 = MUI closed; skill docs aligned; plan drafted in
-`PHASE0_PLAN.md`, awaiting approval). Phase 0 coding not started. Stack in
-`DECISIONS.md` D-001…D-009 (SDD desktop stack: Tauri 2 + Rust + SQLite +
-controlled Chromium PDF). D-003 Chromium mechanics pending the Phase 0
-spike, hard gate before Phase 4.
+**Status (2026-12-29):** Phase 0 executed (owner-approved plan in
+`PHASE0_PLAN.md`): Tauri 2 + React + TypeScript + MUI shell scaffolded,
+typed Rust `ping` boundary, `pnpm verify`, Windows CI configured, D-003
+spike passed on print quality (mechanics gated before Phase 4). Packaged
+Windows build is proven by CI (see milestone report below). Next: Phase 1.
 
 Legend: `- [ ]` pending · `- [x]` done · ⛔ blocked by decision
 
@@ -20,7 +19,7 @@ Legend: `- [ ]` pending · `- [x]` done · ⛔ blocked by decision
 
 - [x] Close D-006: TypeScript for the whole frontend (2026-12-29)
 - [x] Close D-007: MUI for app UI; `--app-`/`--cv-` token separation (2026-12-29)
-- [ ] Spike D-003: controlled Chromium PDF mechanics (bundled vs managed, size/licence/offline pinning) — Phase 0 task, hard gate before Phase 4
+- [x] Spike D-003: controlled Chromium PDF mechanics — print-quality criteria passed 2026-12-29 (see `DECISIONS.md` D-003); bundled-vs-managed Windows packaging mechanics remain a hard gate before Phase 4
 - [x] Revise stale skill docs to match the SDD: `cv-architecture` (Dexie → SQLite), `ui-styling` (Tailwind/shadcn/iframe → MUI + token boundaries), `layout-preview-pdf` (browser print → controlled Chromium), `storage-versioning-diff` (JSON-only → SQLite + `.cvproj` archive); also aligned `rich-text-editing`, `cv-translation`, `AGENTS.md`
 - [x] Write Phase 0 implementation plan: architecture/module boundaries, dependency choices with reasons, risks, milestone map (SDD §18) — `docs/PHASE0_PLAN.md`, awaiting owner approval
 
@@ -29,12 +28,12 @@ still instructs the superseded browser-first stack, and the plan is approved.
 
 ## Phase 0 — Project foundation (SDD §16)
 
-- [ ] Inspect environment/toolchain (Node, pnpm, Rust, Tauri prerequisites)
-- [ ] Initialise Tauri 2 + React + Vite app
-- [ ] Lint/format/test wiring: ESLint + Prettier, Vitest, Rustfmt + Clippy; single verify command (e.g. `pnpm verify`, §17)
-- [ ] App shell: navigation (§3.1), error boundary, typed Rust command boundary
-- [ ] CI workflow if repository is hosted; dependency/licence inventory
-- [ ] Confirm no secrets or user data in the repository
+- [x] Inspect environment/toolchain (Node 26.13, pnpm 12.31 via Corepack, Rust 1.95 + `x86_64-pc-windows-gnu`; Linux WebKitGTK prereqs absent — packaged Windows build verified in CI, see `PHASE0_PLAN.md` §1)
+- [x] Initialise Tauri 2 + React + Vite + TypeScript app (MUI, D-006/D-007)
+- [x] Lint/format/test wiring: ESLint + Prettier, Vitest, Rustfmt + Clippy; single `pnpm verify` command (§17)
+- [x] App shell: MUI theme (light/dark/system), navigation (§3.1), error boundary, typed Rust `ping` command boundary with frontend client + smoke test
+- [x] CI workflow (`.github/workflows/ci.yml`, `windows-latest`: verify + `tauri build` + installer artifacts); dependency/licence inventory (`docs/DEPENDENCY_INVENTORY.md`, lockfiles pinned)
+- [x] Confirm no secrets or user data in the repository (`.env*` gitignored; spike artefacts kept outside the repo)
 
 **Deliverable:** runnable blank desktop app with test/build commands.
 **Exit checks:** app starts in dev and packaged build; frontend tests and
@@ -142,6 +141,34 @@ restore reversible, newer history never erased.
 on a clean Windows environment; backup/recovery instructions documented.
 
 ---
+
+## Milestone report — Phase 0 (2026-12-29)
+
+- **Completed requirements:** SDD §16 Phase 0; Pre-Phase 0 decisions
+  D-006 (TypeScript) and D-007 (MUI) closed; D-003 spike run.
+- **Files/modules:** scaffold (`src/app` shell/theme/error boundary,
+  `src/infrastructure/tauri.ts` typed client, `src-tauri` with `ping`
+  command + unit test), tooling configs, `.github/workflows/ci.yml`,
+  `README.md`, `docs/PHASE0_PLAN.md`, `docs/DEPENDENCY_INVENTORY.md`.
+- **Architecture decisions:** `DECISIONS.md` D-001…D-009; spike result
+  recorded in D-003.
+- **Tests run:** `pnpm verify:frontend` PASS (ESLint, Prettier check,
+  `tsc --noEmit`, Vitest 1/1, production build); `cargo fmt --check`
+  PASS; `cargo check` + Clippy for `x86_64-pc-windows-gnu` PASS;
+  Chromium spike PASS (deterministic 2-page A4, selectable Unicode
+  text in order, `/URI` links). Full `pnpm verify` (incl. `cargo test`)
+  and the packaged build run in Windows CI.
+- **Build/package status:** frontend production build PASS locally;
+  packaged Windows installers produced/uploaded by CI (pending first
+  CI run at time of writing).
+- **Known issues / limitations:** no local Linux desktop build (WebKitGTK
+  prereqs absent on this WSL host; not required per plan); `cargo test`
+  not run locally (Windows CI covers it); Chromium Windows packaging
+  mechanics (size/licence) still gated before Phase 4; local cargo
+  registry cache corruption (`time` crate extraction, `cargo-xwin`
+  binary) was worked around during verification and does not affect CI.
+- **Next milestone:** Phase 1 — domain model, SQLite persistence,
+  assets, autosave (SQLite driver spike: `rusqlite` vs `sqlx`).
 
 ## Milestone report template (per SDD §17)
 

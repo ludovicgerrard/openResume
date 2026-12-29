@@ -1,7 +1,15 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
 # Dependencies and build output
-node_modules/
-dist/
-dist-ssr/
+node_modules
+dist
+dist-ssr
 *.local
 
 # Rust / Tauri build output
@@ -12,11 +20,18 @@ target/
 *.mov
 *.mp4
 
-# Editor / OS / env
+# Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea/
 .DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Environment / secrets — never commit (SDD §0 rule 8, §12.1)
 .env
 .env.*
 !.env.example

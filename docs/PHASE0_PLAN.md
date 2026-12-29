@@ -3,7 +3,10 @@
 Grounding: SDD §18 (plan before feature coding), §16 Phase 0, §10 repo
 structure; decisions in `DECISIONS.md` (D-001…D-009, with D-006 = TypeScript
 and D-007 = MUI closed 2026-12-29; D-003 mechanics gated by the spike below).
-Status: **draft for owner approval — no application code yet.**
+Status: **owner-approved and executed 2026-12-29** — see the Phase 0
+milestone report in `ROADMAP.md` for results (frontend verify PASS,
+Windows-target Rust check/Clippy PASS, D-003 spike PASS on print quality;
+full verify + packaged build in Windows CI).
 
 ## 1. Environment findings (this machine, 2026-12-29)
 

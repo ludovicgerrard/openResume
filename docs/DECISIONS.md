@@ -60,6 +60,18 @@ docs are revised, the SDD is the source of truth where they conflict.
   multi-page output, deterministic for identical input, fully offline
   with a pinned, securely managed runtime (never silently downloaded),
   acceptable bundle size/licensing, and a tested packaged-Windows path.
+- **Spike result (2026-12-29, throwaway script outside the repo):**
+  PASS on print quality. Headless Chromium (Playwright build r1260,
+  Linux) rendered a 14-entry sample CV with `@page` A4 CSS to a 2-page,
+  exact-A4 PDF (~40 KB) with selectable text extracting in correct
+  order, Unicode intact (accents, Łódź, 日本語), and `/URI` link
+  annotations present. Two runs produced byte-identical output
+  (deterministic for identical input/fonts). NOT yet proven: Windows
+  packaging size/licence mechanics for bundled vs managed Chromium
+  (~290–430 MB unpacked on disk for tested builds) — interim direction
+  is a pinned, managed runtime obtained at build/install time and
+  shipped with the app, never silently downloaded at runtime; final
+  mechanics remain gated before Phase 4 (§5.6 workflow unchanged).
 - **Context:** Preview and PDF must match. Options: trust the OS WebView
   print path, or run a controlled Chromium. The browser-print route was
   rejected because WebView output differs across platforms.
