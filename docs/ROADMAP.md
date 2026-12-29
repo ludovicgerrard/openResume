@@ -157,10 +157,12 @@ on a clean Windows environment; backup/recovery instructions documented.
   PASS; `cargo check` + Clippy for `x86_64-pc-windows-gnu` PASS;
   Chromium spike PASS (deterministic 2-page A4, selectable Unicode
   text in order, `/URI` links). Full `pnpm verify` (incl. `cargo test`)
-  and the packaged build run in Windows CI.
+  PASS in Windows CI (run 52496128372, `ab86faf`).
 - **Build/package status:** frontend production build PASS locally;
-  packaged Windows installers produced/uploaded by CI (pending first
-  CI run at time of writing).
+  packaged Windows build PASS in CI (`pnpm tauri build` on
+  `windows-latest`, 16m59s incl. first-run cache): MSI + NSIS
+  installers uploaded as the `cv-studio-windows` artifact (3.5 MB).
+  Phase 0 exit checks met.
 - **Known issues / limitations:** no local Linux desktop build (WebKitGTK
   prereqs absent on this WSL host; not required per plan); `cargo test`
   not run locally (Windows CI covers it); Chromium Windows packaging
