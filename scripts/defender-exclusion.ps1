@@ -15,7 +15,7 @@
 $ErrorActionPreference = "Continue"
 
 $Paths = @(
-    "C:\Users\$env:USERNAME\cv-dev",
+    "C:\Users\$env:USERNAME\resume-dev",
     "\\wsl.localhost\Ubuntu-24.04\home\ludov\project-opencode\openResume\src-tauri\target"
 )
 

@@ -1,4 +1,4 @@
-# CV Studio (working title) — Local CV & Resume Builder
+# Resume Studio — Local CV & Resume Builder
 
 A private, local-first desktop application to create, edit, design,
 translate, preview, export, and manage professional CVs/resumes.

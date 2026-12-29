@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    cv_studio_lib::run()
+    resume_studio_lib::run()
 }

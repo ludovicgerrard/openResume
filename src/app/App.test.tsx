@@ -9,7 +9,7 @@ describe("App shell (file-first editor)", () => {
   it("renders the editor with New/Open/Save actions and profile form", () => {
     render(<App />);
 
-    expect(screen.getByText("CV Studio")).not.toBeNull();
+    expect(screen.getByText("Resume Studio")).not.toBeNull();
     expect(screen.getByText("Untitled CV")).not.toBeNull();
     expect(screen.getAllByRole("button", { name: /save/i }).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/full name/i)).not.toBeNull();

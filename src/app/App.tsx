@@ -96,7 +96,7 @@ function EditorShell() {
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
       <header className="flex items-center gap-2 border-b border-border bg-card px-3 py-2">
-        <span className="mr-2 text-base font-semibold whitespace-nowrap">CV Studio</span>
+        <span className="mr-2 text-base font-semibold whitespace-nowrap">Resume Studio</span>
         <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
           {fileName(filePath)}
           {dirty ? " *" : ""}

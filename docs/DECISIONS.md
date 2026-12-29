@@ -224,3 +224,17 @@ docs are revised, the SDD is the source of truth where they conflict.
   app tokens), preserving the D-007 separation guarantee. Radix
   primitives are added only when a component needs them (no select/
   dialog framework yet — native select, `window.confirm` for now).
+
+## D-013 — Product name: Resume Studio (2026-12-29)
+
+- **Status:** Accepted (owner decision)
+- **Decision:** The app is renamed from the working title "CV Studio" to
+  **Resume Studio** everywhere user-visible and in build artefacts:
+  Tauri `productName`/window title, bundle identifier
+  (`app.resumestudio.desktop`), Cargo package/bin (`resume-studio.exe`),
+  npm package, CI artefact name, and dev-script names/paths
+  (`C:\Users\<user>\resume-dev`, Defender exclusion updated in
+  `scripts/defender-exclusion.ps1` — re-run it elevated once for the new
+  folder). Historical entries above keep the old name as history. The
+  `.cv.json` file extension is unchanged (format name, not branding);
+  the GitHub repository name is unchanged.

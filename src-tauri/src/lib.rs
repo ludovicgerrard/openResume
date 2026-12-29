@@ -18,7 +18,7 @@ pub struct PingResponse {
 fn ping() -> PingResponse {
     PingResponse {
         status: "ok",
-        app: "CV Studio",
+        app: "Resume Studio",
         version: env!("CARGO_PKG_VERSION"),
     }
 }
@@ -110,7 +110,7 @@ mod tests {
     fn ping_reports_ok_status_and_package_version() {
         let response = ping();
         assert_eq!(response.status, "ok");
-        assert_eq!(response.app, "CV Studio");
+        assert_eq!(response.app, "Resume Studio");
         assert_eq!(response.version, env!("CARGO_PKG_VERSION"));
     }
 
@@ -120,7 +120,7 @@ mod tests {
             .map(|d| d.as_nanos())
             .unwrap_or(0);
         std::env::temp_dir().join(format!(
-            "cv-studio-{name}-{}-{nanos}.cv.json",
+            "resume-studio-{name}-{}-{nanos}.cv.json",
             std::process::id()
         ))
     }

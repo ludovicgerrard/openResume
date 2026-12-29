@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CV Studio — fast local DEBUG loop from WSL (OpenDM pattern, agent.md §9.2).
+# Resume Studio — fast local DEBUG loop from WSL (OpenDM pattern, agent.md §9.2).
 #
 # No browser, no Vite dev server, no CI: build the frontend into dist/
 # (embedded into the exe at compile time), incremental `cargo build`
@@ -13,13 +13,13 @@
 #
 # Debug surface (debug builds only): console-subsystem exe + F12 DevTools.
 # Release builds are GUI-subsystem with no DevTools/log surface.
-# Stop:  /mnt/c/Windows/System32/taskkill.exe /IM cv-studio.exe /F
+# Stop:  /mnt/c/Windows/System32/taskkill.exe /IM resume-studio.exe /F
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 TARGET="x86_64-pc-windows-gnu"
-EXE="src-tauri/target/$TARGET/debug/cv-studio.exe"
+EXE="src-tauri/target/$TARGET/debug/resume-studio.exe"
 TASKKILL="/mnt/c/Windows/System32/taskkill.exe"
 MODE="foreground"
 case "${1:-}" in
@@ -35,9 +35,9 @@ pnpm build
 
 echo "== 2/3 kill old instance + incremental debug build =="
 if [ -x "$TASKKILL" ]; then
-  "$TASKKILL" /IM cv-studio.exe /F >/dev/null 2>&1 || true
+  "$TASKKILL" /IM resume-studio.exe /F >/dev/null 2>&1 || true
 fi
-cargo build --manifest-path src-tauri/Cargo.toml --bin cv-studio --target "$TARGET"
+cargo build --manifest-path src-tauri/Cargo.toml --bin resume-studio --target "$TARGET"
 
 if [ "$MODE" = "none" ]; then
   echo "Built: $EXE (not launched)"
@@ -54,11 +54,11 @@ if [ -z "$WINUSER" ]; then
 fi
 EXE_NTFS="$EXE"
 if [ -n "$WINUSER" ] && [ -d "/mnt/c/Users/$WINUSER" ]; then
-  NTFS_DIR="/mnt/c/Users/$WINUSER/cv-dev"
+  NTFS_DIR="/mnt/c/Users/$WINUSER/resume-dev"
   mkdir -p "$NTFS_DIR"
   cp "$EXE" "$NTFS_DIR/"
   cp "src-tauri/target/$TARGET/debug/WebView2Loader.dll" "$NTFS_DIR/" 2>/dev/null || true
-  EXE_NTFS="$NTFS_DIR/cv-studio.exe"
+  EXE_NTFS="$NTFS_DIR/resume-studio.exe"
   echo "Copied exe to NTFS: $EXE_NTFS"
 fi
 
@@ -67,7 +67,7 @@ fi
 # ~15 s, while Start-Process from Windows shows the window in ~1 s
 # (measured 2026-12-29). The debug exe is console-subsystem, so it gets
 # its own visible console window for Rust/panic output.
-WIN_EXE="C:\\Users\\$WINUSER\\cv-dev\\cv-studio.exe"
+WIN_EXE="C:\\Users\\$WINUSER\\resume-dev\\resume-studio.exe"
 if [ "$EXE_NTFS" != "$EXE" ]; then
   powershell.exe -NoProfile -Command "Start-Process '$WIN_EXE'"
 else
@@ -75,13 +75,13 @@ else
   powershell.exe -NoProfile -Command "Start-Process '$WIN_EXE'"
 fi
 echo "Launched: $WIN_EXE — window should appear on your Windows desktop (F12 = DevTools)."
-echo "Stop:   $TASKKILL /IM cv-studio.exe /F"
+echo "Stop:   $TASKKILL /IM resume-studio.exe /F"
 
 if [ "$MODE" = "foreground" ]; then
   # Stay attached until the app exits; Ctrl+C here also stops the app.
-  trap '"$TASKKILL" /IM cv-studio.exe /F >/dev/null 2>&1 || true' EXIT INT TERM
+  trap '"$TASKKILL" /IM resume-studio.exe /F >/dev/null 2>&1 || true' EXIT INT TERM
   echo "Foreground: press Ctrl+C to stop (closing the app window also exits)."
-  while powershell.exe -NoProfile -Command "if (Get-Process -Name cv-studio -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >/dev/null 2>&1; do
+  while powershell.exe -NoProfile -Command "if (Get-Process -Name resume-studio -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >/dev/null 2>&1; do
     sleep 2
   done
   trap - EXIT INT TERM

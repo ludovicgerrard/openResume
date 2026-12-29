@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Run CV Studio on Windows in DEBUG mode for testing/debugging only.
+  Run Resume Studio on Windows in DEBUG mode for testing/debugging only.
   This is NOT for production: direct Rust debug exe (OpenDM pattern) -
   no browser, no Vite dev server, no `tauri dev`. The frontend is built
   into dist/ and embedded in the exe; the debug exe is a console-subsystem
@@ -45,7 +45,7 @@ function Require-Command {
     }
 }
 
-Write-Host "== CV Studio - Windows DEBUG direct-exe runner (not production) ==" -ForegroundColor Cyan
+Write-Host "== Resume Studio - Windows DEBUG direct-exe runner (not production) ==" -ForegroundColor Cyan
 Write-Host "Repo: $RepoRoot"
 Write-Host ""
 
@@ -80,12 +80,12 @@ pnpm build
 if ($LASTEXITCODE -ne 0) { throw "pnpm build failed with exit code $LASTEXITCODE" }
 
 # --- Stop any running instance (Windows locks the exe) -------------------
-Stop-Process -Name "cv-studio" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "resume-studio" -Force -ErrorAction SilentlyContinue
 
 # --- Incremental debug build (no --release) -------------------------------
 Write-Host ""
 Write-Host "Building Rust debug exe (cargo build)..."
-cargo build --manifest-path src-tauri\Cargo.toml --bin cv-studio
+cargo build --manifest-path src-tauri\Cargo.toml --bin resume-studio
 if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
 
 # --- Launch the debug exe in this console ---------------------------------
@@ -94,14 +94,14 @@ Write-Host "Launching debug exe (this console is the debug console; F12 in app =
 Write-Host "Press Ctrl+C here or close the app window to stop."
 Write-Host ""
 
-& ".\src-tauri\target\debug\cv-studio.exe"
+& ".\src-tauri\target\debug\resume-studio.exe"
 $ExitCode = $LASTEXITCODE
 
 Write-Host ""
 if ($ExitCode -eq 0) {
-    Write-Host "CV Studio debug session ended normally." -ForegroundColor Green
+    Write-Host "Resume Studio debug session ended normally." -ForegroundColor Green
 } else {
-    Write-Host "CV Studio debug session ended with exit code $ExitCode." -ForegroundColor Yellow
+    Write-Host "Resume Studio debug session ended with exit code $ExitCode." -ForegroundColor Yellow
     Write-Host "Scroll up in this console for the Rust error."
 }
 Read-Host "Press Enter to close this debug console"
