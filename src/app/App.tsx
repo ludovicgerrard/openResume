@@ -88,7 +88,7 @@ function DiagnosticsPanel() {
       setPing({
         kind: "error",
         message:
-          "Rust backend unavailable. This is expected in browser-only dev (`pnpm dev`); run `pnpm tauri dev` for the desktop shell.",
+          "Rust backend unavailable. Run the debug exe directly: scripts/dev-wsl.sh (WSL) or scripts/dev-windows.ps1 (Windows) — no browser/Vite dev server.",
       });
     }
   };

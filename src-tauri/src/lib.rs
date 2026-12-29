@@ -1,5 +1,4 @@
 use serde::Serialize;
-use tauri::Manager;
 
 /// Response payload for the `ping` health command.
 ///
@@ -23,18 +22,11 @@ fn ping() -> PingResponse {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Debug console: none needed in code. Debug builds (console-subsystem
+    // exe, see main.rs) get WebView DevTools automatically via F12/right-click
+    // inspect; production must have no debug surface (OpenDM pattern).
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .setup(|app| {
-            // Debug console for testing/debugging only (scripts/dev-windows.ps1).
-            // Release builds never open DevTools; the `devtools` feature is
-            // required for this API and is harmless when not called.
-            #[cfg(debug_assertions)]
-            if let Some(window) = app.get_webview_window("main") {
-                window.open_devtools();
-            }
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![ping])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -26,13 +26,16 @@ in CI on `windows-latest`.
 ```bash
 corepack enable            # provides the pinned pnpm
 pnpm install
-pnpm tauri dev             # desktop shell (frontend-only: pnpm dev)
 pnpm verify                # lint, format check, typecheck, tests, build,
                            # cargo fmt/clippy/test
 ```
 
-On Windows, for testing/debugging only (debug build, console kept open,
-WebView DevTools auto-opened): `powershell -ExecutionPolicy Bypass -File scripts\dev-windows.ps1`.
+Local test/debug uses the direct Rust debug exe (OpenDM pattern — no
+browser/Vite dev server, frontend embedded at compile time): from WSL,
+`scripts/dev-wsl.sh`; on native Windows,
+`powershell -ExecutionPolicy Bypass -File scripts\dev-windows.ps1`.
+Debug builds are console-subsystem exes with F12 DevTools; release
+builds have no debug surface.
 
 ## Docs
 

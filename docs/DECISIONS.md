@@ -155,3 +155,30 @@ docs are revised, the SDD is the source of truth where they conflict.
   scoring claims; skill bars, if offered, are optional and discouraged in
   the ATS template. No free-form design canvas, DOCX round-trip, or AI
   writing features in MVP (§1.3).
+
+## D-010 — Local debug loop: direct Rust debug exe (2026-12-29)
+
+- **Status:** Accepted (owner decision, supersedes the Phase 0
+  `pnpm tauri dev`/browser-preview approach in `PHASE0_PLAN.md`)
+- **Context:** Owner's OpenDM project (previous OpenCode session
+  `ses_d8b023bf`, 2026-12-14…16) proved a faster loop: build frontend to
+  `dist/` (embedded at compile time, no `devUrl`), kill the old instance,
+  incremental `cargo build` (debug, no `--release`), launch
+  `target/<triple>/debug/<app>.exe` directly. Browser/Vite-dev-server
+  testing wastes time and does not exercise the embedded frontend or the
+  Rust backend.
+- **Decision:** Same loop here via `scripts/dev-wsl.sh` (WSL →
+  `x86_64-pc-windows-gnu`, MinGW linker in `.cargo/config.toml`) and
+  `scripts/dev-windows.ps1` (native Windows). No `devUrl`/dev server;
+  `devtools` feature removed (debug builds get DevTools/F12
+  automatically; release has no debug surface); template
+  staticlib/cdylib crate types removed (desktop-only, and they break
+  MinGW linking). Debug exe is console-subsystem
+  (`cfg_attr(not(debug_assertions), windows_subsystem = "windows")` in
+  `main.rs`, unchanged from the template).
+- **Consequences:** every frontend change needs a rebuild via the script
+  (seconds, incremental) — there is no hot reload and no browser preview;
+  `pnpm tauri dev` is no longer a supported path. Verified 2026-12-29:
+  debug exe built (193 MB, console subsystem), launched via WSL interop,
+  `Get-Process` showed `cv-studio` Responding with window title
+  "CV Studio".

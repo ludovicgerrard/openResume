@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
   Run CV Studio on Windows in DEBUG mode for testing/debugging only.
-  This is NOT for production: it uses `pnpm tauri dev` (debug profile),
-  keeps this PowerShell console open so Rust/cargo output and panics stay
-  visible, and the app opens its WebView DevTools console automatically
-  (debug builds only, see src-tauri/src/lib.rs).
+  This is NOT for production: direct Rust debug exe (OpenDM pattern) -
+  no browser, no Vite dev server, no `tauri dev`. The frontend is built
+  into dist/ and embedded in the exe; the debug exe is a console-subsystem
+  binary, so this PowerShell window is the debug console, and WebView
+  DevTools are available in the app with F12 (debug builds only).
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\dev-windows.ps1
@@ -15,6 +16,7 @@
 .NOTES
   Prerequisites: Node.js 20+ (with Corepack), Rust stable (MSVC toolchain).
   Docs: https://tauri.app/start/prerequisites/#windows
+  Re-run this script after code changes (incremental rebuild, seconds).
   Close the app window or press Ctrl+C here to stop. This window stays
   open after exit so build errors remain readable.
 #>
@@ -43,7 +45,7 @@ function Require-Command {
     }
 }
 
-Write-Host "== CV Studio - Windows DEBUG dev runner (not production) ==" -ForegroundColor Cyan
+Write-Host "== CV Studio - Windows DEBUG direct-exe runner (not production) ==" -ForegroundColor Cyan
 Write-Host "Repo: $RepoRoot"
 Write-Host ""
 
@@ -54,8 +56,7 @@ Require-Command -Name "cargo" -Hint "Install Rust from https://rustup.rs/ (MSVC 
 node --version
 cargo --version
 
-# Pinned pnpm via Corepack (package.json: packageManager). Enable the shim
-# for this machine if pnpm is not already available.
+# Pinned pnpm via Corepack (package.json: packageManager).
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
     Write-Host "pnpm not found - enabling Corepack pnpm..."
     corepack enable
@@ -72,25 +73,36 @@ if (-not $SkipInstall) {
     if ($LASTEXITCODE -ne 0) { throw "pnpm install failed with exit code $LASTEXITCODE" }
 }
 
-# --- Run Tauri in debug mode ---------------------------------------------
+# --- Build frontend (embedded into the exe at compile time) --------------
 Write-Host ""
-Write-Host "Starting Tauri DEBUG build (`pnpm tauri dev`)..." -ForegroundColor Green
-Write-Host "- Rust output/panics appear in this console (debug console)."
-Write-Host "- WebView DevTools console opens automatically (debug builds only)."
-Write-Host "- Press Ctrl+C here or close the app window to stop."
+Write-Host "Building frontend into dist/ (embedded)..."
+pnpm build
+if ($LASTEXITCODE -ne 0) { throw "pnpm build failed with exit code $LASTEXITCODE" }
+
+# --- Stop any running instance (Windows locks the exe) -------------------
+Stop-Process -Name "cv-studio" -Force -ErrorAction SilentlyContinue
+
+# --- Incremental debug build (no --release) -------------------------------
+Write-Host ""
+Write-Host "Building Rust debug exe (cargo build)..."
+cargo build --manifest-path src-tauri\Cargo.toml --bin cv-studio
+if ($LASTEXITCODE -ne 0) { throw "cargo build failed with exit code $LASTEXITCODE" }
+
+# --- Launch the debug exe in this console ---------------------------------
+Write-Host ""
+Write-Host "Launching debug exe (this console is the debug console; F12 in app = DevTools)..." -ForegroundColor Green
+Write-Host "Press Ctrl+C here or close the app window to stop."
 Write-Host ""
 
-# DevTools hint at runtime: in the app window use F12 / Ctrl+Shift+I as well.
-$env:TAURI_ENV_DEBUG = "1"
-pnpm tauri dev
+& ".\src-tauri\target\debug\cv-studio.exe"
 $ExitCode = $LASTEXITCODE
 
 Write-Host ""
 if ($ExitCode -eq 0) {
-    Write-Host "CV Studio dev session ended normally." -ForegroundColor Green
+    Write-Host "CV Studio debug session ended normally." -ForegroundColor Green
 } else {
-    Write-Host "CV Studio dev session ended with exit code $ExitCode." -ForegroundColor Yellow
-    Write-Host "Scroll up in this console for the Rust/cargo error."
+    Write-Host "CV Studio debug session ended with exit code $ExitCode." -ForegroundColor Yellow
+    Write-Host "Scroll up in this console for the Rust error."
 }
 Read-Host "Press Enter to close this debug console"
 exit $ExitCode
