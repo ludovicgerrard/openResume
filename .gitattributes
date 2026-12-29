@@ -1,0 +1,3 @@
+# Keep LF everywhere so Prettier/format checks are identical on
+# Windows (CI/developers) and Linux/macOS.
+* text=auto eol=lf
