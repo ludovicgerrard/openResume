@@ -5,10 +5,12 @@ Execution checklist derived from `CV_Resume_Builder_SDD.md` §16 (phases),
 The SDD is the source of truth for requirements; this file only tracks
 status. Update it at each milestone report (SDD §0 rule 10, §17).
 
-**Status (2026-12-29):** Phase 0 — not started. Stack decided in
+**Status (2026-12-29):** Pre-Phase 0 documentation complete (decisions
+D-006 = TypeScript, D-007 = MUI closed; skill docs aligned; plan drafted in
+`PHASE0_PLAN.md`, awaiting approval). Phase 0 coding not started. Stack in
 `DECISIONS.md` D-001…D-009 (SDD desktop stack: Tauri 2 + Rust + SQLite +
-controlled Chromium PDF). Open decisions D-003, D-006, D-007 gate
-Phases 0/3/4 as noted.
+controlled Chromium PDF). D-003 Chromium mechanics pending the Phase 0
+spike, hard gate before Phase 4.
 
 Legend: `- [ ]` pending · `- [x]` done · ⛔ blocked by decision
 
@@ -16,11 +18,11 @@ Legend: `- [ ]` pending · `- [x]` done · ⛔ blocked by decision
 
 ## Pre-Phase 0 — Documentation alignment
 
-- [ ] Close D-006: JavaScript vs TypeScript (recommendation: TypeScript) ⛔ blocks scaffolding
-- [ ] Close D-007: UI component/styling system, MUI vs custom (recommendation: MUI) ⛔ blocks Phase 0 shell
-- [ ] Spike D-003: controlled Chromium PDF mechanics (bundled vs managed, size/licence/offline pinning) ⛔ blocks Phase 4 commitment
-- [ ] Revise stale skill docs to match the SDD: `cv-architecture` (Dexie → SQLite), `ui-styling` (Tailwind/shadcn/iframe → SDD §2.2 token boundaries), `layout-preview-pdf` (browser print → controlled Chromium), `storage-versioning-diff` (JSON-only → SQLite + `.cvproj` archive)
-- [ ] Write Phase 0 implementation plan: architecture/module boundaries, dependency choices with reasons, risks, milestone map (SDD §18)
+- [x] Close D-006: TypeScript for the whole frontend (2026-12-29)
+- [x] Close D-007: MUI for app UI; `--app-`/`--cv-` token separation (2026-12-29)
+- [ ] Spike D-003: controlled Chromium PDF mechanics (bundled vs managed, size/licence/offline pinning) — Phase 0 task, hard gate before Phase 4
+- [x] Revise stale skill docs to match the SDD: `cv-architecture` (Dexie → SQLite), `ui-styling` (Tailwind/shadcn/iframe → MUI + token boundaries), `layout-preview-pdf` (browser print → controlled Chromium), `storage-versioning-diff` (JSON-only → SQLite + `.cvproj` archive); also aligned `rich-text-editing`, `cv-translation`, `AGENTS.md`
+- [x] Write Phase 0 implementation plan: architecture/module boundaries, dependency choices with reasons, risks, milestone map (SDD §18) — `docs/PHASE0_PLAN.md`, awaiting owner approval
 
 **Done when:** the three decisions are recorded in `DECISIONS.md`, no doc
 still instructs the superseded browser-first stack, and the plan is approved.

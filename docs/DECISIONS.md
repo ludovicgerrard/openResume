@@ -53,7 +53,13 @@ docs are revised, the SDD is the source of truth where they conflict.
 
 ## D-003 — PDF rendering runtime (2026-12-29)
 
-- **Status:** Accepted in principle; runtime mechanics open (SDD §19.1)
+- **Status:** Accepted in principle; runtime mechanics decided by a
+  Phase 0 spike, hard decision gate before Phase 4 starts (SDD §19.1).
+  Spike criteria: headless Chromium print-to-PDF producing selectable
+  A4/Letter text with embedded/bundled fonts, working links and
+  multi-page output, deterministic for identical input, fully offline
+  with a pinned, securely managed runtime (never silently downloaded),
+  acceptable bundle size/licensing, and a tested packaged-Windows path.
 - **Context:** Preview and PDF must match. Options: trust the OS WebView
   print path, or run a controlled Chromium. The browser-print route was
   rejected because WebView output differs across platforms.
@@ -88,30 +94,37 @@ docs are revised, the SDD is the source of truth where they conflict.
   localization from the start (§0 rule 14). CV language variants use BCP 47
   codes where applicable (§8.1).
 
-## D-006 — Frontend language: JavaScript vs TypeScript (2026-12-29)
+## D-006 — Frontend language: TypeScript (2026-12-29)
 
-- **Status:** Open — decide in Phase 0 before scaffolding frontend code
-  (SDD §19.5)
+- **Status:** Accepted (SDD §19.5 exercised: TypeScript chosen and
+  documented here, as the SDD requires)
 - **Context:** SDD defaults to JavaScript initially, TypeScript acceptable
   if it materially improves safety/maintainability; mixing styles is not
-  allowed. The domain is schema-heavy (validation via Zod on the frontend).
-- **Decision pending:** record the choice here with reasons when made; do
-  not convert the whole project to TypeScript without a documented decision.
+  allowed. The domain is schema-heavy (validation via Zod on the frontend),
+  TipTap's API is type-rich, and the Tauri command boundary benefits from
+  typed payloads/errors shared with the Rust serde layer.
+- **Decision:** TypeScript for the whole frontend from scaffolding.
+- **Consequences:** strict null/type checking in CI (`pnpm verify`);
+  Zod schemas double as runtime validation and inferred types; plain
+  JavaScript files are not introduced.
 
-## D-007 — UI component and styling system (2026-12-29)
+## D-007 — UI component and styling system: MUI (2026-12-29)
 
-- **Status:** Open — select one in Phase 0 (SDD §2.2)
+- **Status:** Accepted (SDD §2.2: one system — MUI selected)
 - **Context:** SDD requires one consistent system — MUI or a custom
   component system — with CSS variables and CSS Modules or equivalent;
   competing design systems must not be mixed. The skills' Tailwind +
-  shadcn/ui choice is not carried over unless Phase 0 explicitly selects
-  it and updates this log.
-- **Decision pending:** pick the system and token approach; the strict
-  app-styles vs CV-template-styles separation from `ui-styling` remains a
-  goal, implemented via renderer/CSS-token boundaries instead of the
-  previously specified iframe.
-- **Consequences:** Styling choices affect the preview/renderer boundary
-  and must be settled before Phase 3.
+  shadcn/ui choice is not carried over.
+- **Decision:** MUI for all app-shell UI (editor, dialogs, menus, forms).
+  App theming uses MUI theme tokens exposed as CSS variables following
+  the SDD's CSS-variables approach; light/dark/system themes apply to the
+  app shell only. CV template styles are plain, renderer-owned CSS with
+  `--cv-` tokens, never MUI components or app-theme values, so preview
+  and PDF are identical in every app theme. Tailwind/shadcn are not used.
+- **Consequences:** accessible controls, focus handling, and dialogs come
+  from MUI rather than hand-rolled code; the preview/renderer boundary
+  must enforce the app/CV style separation in code (scoped template root,
+  no global leakage), verified by the `ui-styling` "Done when" check.
 
 ## D-008 — Snapshot granularity (2026-12-29)
 
