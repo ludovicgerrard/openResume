@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* App-shell tokens only (prefixed --app- in spirit via @theme names).
+   CV preview uses its own --cv-accent and fixed print colours, never
+   these app tokens (docs/ui-styling). */
+:root {
+  color-scheme: light;
+  --app-background: oklch(0.975 0.006 250);
+  --app-foreground: oklch(0.22 0.04 265);
+  --app-card: oklch(0.995 0.003 250);
+  --app-muted-foreground: oklch(0.5 0.03 262);
+  --app-border: oklch(0.9 0.012 255);
+  --app-primary: oklch(0.45 0.2 266);
+  --app-primary-foreground: oklch(0.98 0 0);
+  --app-destructive: oklch(0.58 0.22 25);
+}
+
+.dark {
+  color-scheme: dark;
+  --app-background: oklch(0.17 0.03 265);
+  --app-foreground: oklch(0.95 0.01 255);
+  --app-card: oklch(0.21 0.035 265);
+  --app-muted-foreground: oklch(0.7 0.03 260);
+  --app-border: oklch(0.3 0.035 265);
+  --app-primary: oklch(0.7 0.16 266);
+  --app-primary-foreground: oklch(0.15 0.03 265);
+  --app-destructive: oklch(0.65 0.2 25);
+}
+
+@theme inline {
+  --color-background: var(--app-background);
+  --color-foreground: var(--app-foreground);
+  --color-card: var(--app-card);
+  --color-muted-foreground: var(--app-muted-foreground);
+  --color-border: var(--app-border);
+  --color-primary: var(--app-primary);
+  --color-primary-foreground: var(--app-primary-foreground);
+  --color-destructive: var(--app-destructive);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}

@@ -182,3 +182,45 @@ docs are revised, the SDD is the source of truth where they conflict.
   debug exe built (193 MB, console subsystem), launched via WSL interop,
   `Get-Process` showed `cv-studio` Responding with window title
   "CV Studio".
+
+## D-011 — File-first storage: one .cv.json per CV, no database (2026-12-29)
+
+- **Status:** Accepted (owner decision; supersedes D-002 SQLite and the
+  first `PHASE1_PLAN.md` draft for the MVP)
+- **Context:** The SDD Phase 1 (SQLite, repositories, project library,
+  asset store, TS↔Rust schema duplication) is heavy for the first
+  working editor. Owner chose the simplest professional approach,
+  following OpenDM's proven no-database design (portable JSON files).
+- **Decision:** The document is a single `schemaVersion: 1` JSON file
+  (profile, settings, sections/entries with unified entry shape,
+  TipTap-JSON bodies). Frontend (Zod + Zustand) owns validation/state;
+  Rust provides only native open/save dialogs plus atomic
+  `load_document`/`save_document` (temp write + `.bak` backup + rename,
+  `schemaVersion` check). Settings live inside the document (no Layout
+  entity); photos, when added, embed as size-capped data URLs.
+- **Consequences:** no migrations/driver/repository code; the file is
+  simultaneously storage, backup, sharing and export format; corrupt or
+  future-version files are rejected by Zod with the editor document
+  untouched. Snapshots/translation/diff, if needed, layer on as files /
+  pure TS functions later; a SQLite library can still be introduced
+  afterwards by importing these JSON files. SDD §6.1/§6.3 and D-002 are
+  deferred, not forgotten.
+
+## D-012 — UI stack: Tailwind v4 + shadcn-style components (2026-12-29)
+
+- **Status:** Accepted (owner decision; supersedes the MUI half of D-007)
+- **Context:** Owner judged MUI dated/heavy. OpenDM's proven UI stack is
+  Tailwind CSS v4 (`@tailwindcss/vite`, CSS-first oklch theme tokens,
+  `.dark` class) with hand-vendored shadcn-style components in
+  `components/ui` (Radix primitives where needed, cva/clsx/tailwind-merge),
+  `lucide-react` icons, and Zustand state.
+- **Decision:** Same stack here: Tailwind v4 via the Vite plugin,
+  shadcn-style primitives owned in `src/components/ui.tsx`
+  (Button/Input/Textarea/Select/Field/Card), `lucide-react` icons,
+  app tokens as CSS variables mapped through `@theme inline`, dark mode
+  via the `.dark` class. MUI and Emotion are removed entirely.
+- **Consequences:** bundle drops the MUI/Emotion runtime; CV preview
+  uses plain elements with fixed print colours + `--cv-accent` (never
+  app tokens), preserving the D-007 separation guarantee. Radix
+  primitives are added only when a component needs them (no select/
+  dialog framework yet — native select, `window.confirm` for now).

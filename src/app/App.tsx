@@ -1,188 +1,174 @@
-import AccountTreeIcon from "@mui/icons-material/AccountTree";
-import DescriptionIcon from "@mui/icons-material/Description";
-import DesignServicesIcon from "@mui/icons-material/DesignServices";
-import HistoryIcon from "@mui/icons-material/History";
-import HomeIcon from "@mui/icons-material/Home";
-import LanguageIcon from "@mui/icons-material/Language";
-import LightModeIcon from "@mui/icons-material/LightMode";
-import DarkModeIcon from "@mui/icons-material/DarkMode";
-import SettingsIcon from "@mui/icons-material/Settings";
-import WidgetsIcon from "@mui/icons-material/Widgets";
-import InfoIcon from "@mui/icons-material/Info";
-import MonitorHeartIcon from "@mui/icons-material/MonitorHeart";
-import {
-  Alert,
-  AppBar,
-  Box,
-  Button,
-  CssBaseline,
-  IconButton,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Paper,
-  Stack,
-  ThemeProvider,
-  Toolbar,
-  Typography,
-  useColorScheme,
-} from "@mui/material";
-import { useState, type ComponentType } from "react";
+import { FilePlus2, FolderOpen, Moon, Save, SaveAll as SaveAs, Sun, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button } from "../components/ui";
+import { CvEditor } from "../features/editor/CvEditor";
+import { useEditorStore } from "../features/editor/store";
+import { CvPreview } from "../features/preview/CvPreview";
 import { pingBackend } from "../infrastructure/tauri";
 import { ErrorBoundary } from "./ErrorBoundary";
-import { appTheme } from "./theme";
 
-interface NavSection {
-  id: string;
-  label: string;
-  phase: string;
-  icon: ComponentType;
+type ThemeMode = "light" | "dark";
+
+function initialTheme(): ThemeMode {
+  const stored = window.localStorage.getItem("cv-theme");
+  if (stored === "light" || stored === "dark") return stored;
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
-
-/** Main navigation per SDD §3.1. Screens arrive in their roadmap phases. */
-const NAV_SECTIONS: NavSection[] = [
-  { id: "home", label: "Home / Projects", phase: "Phase 1", icon: HomeIcon },
-  { id: "editor", label: "CV Editor", phase: "Phase 2", icon: DescriptionIcon },
-  { id: "layout", label: "Layout / Design", phase: "Phase 3", icon: DesignServicesIcon },
-  { id: "languages", label: "Languages / Translation", phase: "Phase 6", icon: LanguageIcon },
-  { id: "history", label: "Version History / Compare", phase: "Phase 7", icon: HistoryIcon },
-  { id: "templates", label: "Templates", phase: "Phase 3", icon: WidgetsIcon },
-  { id: "settings", label: "Settings", phase: "Phase 1+", icon: SettingsIcon },
-  { id: "about", label: "About / Diagnostics", phase: "Phase 0", icon: MonitorHeartIcon },
-  { id: "structure", label: "App structure", phase: "Phase 0", icon: AccountTreeIcon },
-];
 
 function ThemeModeButton() {
-  const { mode, setMode } = useColorScheme();
-  const nextMode = mode === "dark" ? "light" : "dark";
+  const [mode, setMode] = useState<ThemeMode>(initialTheme);
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", mode === "dark");
+    window.localStorage.setItem("cv-theme", mode);
+  }, [mode]);
+  const next: ThemeMode = mode === "dark" ? "light" : "dark";
   return (
-    <IconButton
-      color="inherit"
-      aria-label={`Switch to ${nextMode} theme`}
-      onClick={() => setMode(nextMode)}
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
+      onClick={() => setMode(next)}
     >
-      {mode === "dark" ? <LightModeIcon /> : <DarkModeIcon />}
-    </IconButton>
+      {mode === "dark" ? <Sun /> : <Moon />}
+    </Button>
   );
 }
 
-type PingState =
-  | { kind: "idle" }
-  | { kind: "pending" }
-  | { kind: "ok"; message: string }
-  | { kind: "error"; message: string };
+function fileName(path: string | null): string {
+  if (!path) return "Untitled CV";
+  return path.split(/[\\/]/).pop() ?? path;
+}
 
-function DiagnosticsPanel() {
-  const [ping, setPing] = useState<PingState>({ kind: "idle" });
+function EditorShell() {
+  const doc = useEditorStore((state) => state.doc);
+  const filePath = useEditorStore((state) => state.filePath);
+  const dirty = useEditorStore((state) => state.dirty);
+  const saveState = useEditorStore((state) => state.saveState);
+  const error = useEditorStore((state) => state.error);
+  const lastSavedAt = useEditorStore((state) => state.lastSavedAt);
+  const newDocument = useEditorStore((state) => state.newDocument);
+  const loadDocument = useEditorStore((state) => state.loadDocument);
+  const saveDocument = useEditorStore((state) => state.saveDocument);
+  const [backendOk, setBackendOk] = useState<boolean | null>(null);
 
-  const handlePing = async () => {
-    setPing({ kind: "pending" });
-    try {
-      const response = await pingBackend();
-      setPing({
-        kind: "ok",
-        message: `Rust backend responded: ${response.app} v${response.version} (${response.status})`,
+  useEffect(() => {
+    let cancelled = false;
+    pingBackend()
+      .then(() => {
+        if (!cancelled) setBackendOk(true);
+      })
+      .catch(() => {
+        if (!cancelled) setBackendOk(false);
       });
-    } catch {
-      setPing({
-        kind: "error",
-        message:
-          "Rust backend unavailable. Run the debug exe directly: scripts/dev-wsl.sh (WSL) or scripts/dev-windows.ps1 (Windows) — no browser/Vite dev server.",
-      });
-    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Autosave a named file shortly after edits; untitled documents never
+  // prompt on their own (Save/Save As stay explicit).
+  useEffect(() => {
+    if (!dirty || !filePath) return;
+    const timer = window.setTimeout(() => {
+      void saveDocument();
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [doc, dirty, filePath, saveDocument]);
+
+  const handleNew = () => {
+    if (dirty && !window.confirm("Discard unsaved changes and start a new CV?")) return;
+    newDocument();
   };
 
+  const entryCount = doc.sections.reduce((sum, section) => sum + section.entries.length, 0);
+  const saveLabel =
+    saveState === "saving"
+      ? "Saving…"
+      : saveState === "error"
+        ? "Save failed"
+        : dirty
+          ? "Unsaved changes"
+          : lastSavedAt
+            ? `Saved ${lastSavedAt}`
+            : "Not saved yet";
+
   return (
-    <Stack spacing={2} sx={{ maxWidth: 640 }}>
-      <Typography variant="h6">About / Diagnostics</Typography>
-      <Typography variant="body2" color="text.secondary">
-        Phase 0 shell: navigation, theming, error boundary, and the typed TypeScript ↔ Rust command
-        boundary. No CV data is loaded or sent anywhere by this screen.
-      </Typography>
-      <Box>
-        <Button variant="contained" onClick={handlePing} disabled={ping.kind === "pending"}>
-          {ping.kind === "pending" ? "Checking…" : "Check Rust backend"}
+    <div className="flex h-screen flex-col bg-background text-foreground">
+      <header className="flex items-center gap-2 border-b border-border bg-card px-3 py-2">
+        <span className="mr-2 text-base font-semibold whitespace-nowrap">CV Studio</span>
+        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+          {fileName(filePath)}
+          {dirty ? " *" : ""}
+        </span>
+        <Button variant="ghost" onClick={handleNew}>
+          <FilePlus2 /> New
         </Button>
-      </Box>
-      {ping.kind === "ok" && <Alert severity="success">{ping.message}</Alert>}
-      {ping.kind === "error" && <Alert severity="warning">{ping.message}</Alert>}
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-          <InfoIcon fontSize="small" color="action" />
-          <Typography variant="body2">
-            Working title “CV Studio” (configurable branding, SDD §1). App theme changes never
-            affect CV preview or PDF output.
-          </Typography>
-        </Stack>
-      </Paper>
-    </Stack>
-  );
-}
+        <Button variant="ghost" onClick={() => void loadDocument()}>
+          <FolderOpen /> Open
+        </Button>
+        <Button variant="ghost" onClick={() => void saveDocument()}>
+          <Save /> Save
+        </Button>
+        <Button variant="ghost" onClick={() => void saveDocument(true)}>
+          <SaveAs /> Save As
+        </Button>
+        <ThemeModeButton />
+      </header>
 
-function AppShell() {
-  const [activeId, setActiveId] = useState("about");
-  const active = NAV_SECTIONS.find((section) => section.id === activeId) ?? NAV_SECTIONS[0];
+      {error && (
+        <div
+          role="alert"
+          className="flex items-center gap-3 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-sm"
+        >
+          <p className="flex-1">{error} Your current document in the editor is unchanged.</p>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Dismiss error"
+            onClick={() =>
+              useEditorStore.setState({ error: null, saveState: dirty ? "idle" : "error" })
+            }
+          >
+            <X />
+          </Button>
+        </div>
+      )}
 
-  return (
-    <Box sx={{ display: "flex", minHeight: "100vh" }}>
-      <Box sx={{ width: 280, flexShrink: 0, borderRight: 1, borderColor: "divider" }}>
-        <Toolbar>
-          <Typography variant="h6" noWrap>
-            CV Studio
-          </Typography>
-          <Box sx={{ flexGrow: 1 }} />
-          <ThemeModeButton />
-        </Toolbar>
-        <List aria-label="Main navigation" disablePadding>
-          {NAV_SECTIONS.map((section) => {
-            const Icon = section.icon;
-            return (
-              <ListItemButton
-                key={section.id}
-                selected={section.id === activeId}
-                onClick={() => setActiveId(section.id)}
-              >
-                <ListItemIcon>
-                  <Icon />
-                </ListItemIcon>
-                <ListItemText primary={section.label} secondary={section.phase} />
-              </ListItemButton>
-            );
-          })}
-        </List>
-      </Box>
-      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-        <AppBar position="static" color="default" elevation={0}>
-          <Toolbar>
-            <Typography variant="subtitle1">{active.label}</Typography>
-          </Toolbar>
-        </AppBar>
-        <Box sx={{ p: 3 }}>
-          {active.id === "about" ? (
-            <DiagnosticsPanel />
-          ) : (
-            <Stack spacing={2} sx={{ maxWidth: 640 }}>
-              <Typography variant="h6">{active.label}</Typography>
-              <Alert severity="info">
-                This screen arrives in {active.phase}. Phase 0 provides the shell, navigation,
-                theming, and the Rust command boundary only — see docs/ROADMAP.md.
-              </Alert>
-            </Stack>
-          )}
-        </Box>
-      </Box>
-    </Box>
+      <main className="flex min-h-0 flex-1">
+        <div className="w-[46%] min-w-[380px] overflow-y-auto border-r border-border p-4">
+          <CvEditor />
+        </div>
+        <div className="flex-1 overflow-y-auto bg-neutral-600 p-6 dark:bg-neutral-900">
+          <div className="flex justify-center">
+            <CvPreview doc={doc} />
+          </div>
+        </div>
+      </main>
+
+      <footer className="flex items-center gap-3 border-t border-border bg-card px-3 py-1.5 text-xs">
+        <span>{saveLabel}</span>
+        <span className="min-w-0 flex-1 truncate text-muted-foreground">
+          {filePath ?? "Untitled — use Save As to choose a .cv.json file"}
+        </span>
+        <span className="whitespace-nowrap text-muted-foreground">
+          {doc.sections.length} sections · {entryCount} entries · {doc.language}
+        </span>
+        <span
+          title="Rust backend (ping command)"
+          className={backendOk ? "text-emerald-500" : "text-amber-500"}
+        >
+          ● Backend {backendOk === null ? "…" : backendOk ? "connected" : "unavailable"}
+        </span>
+      </footer>
+    </div>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider theme={appTheme} defaultMode="system">
-      <CssBaseline />
-      <ErrorBoundary>
-        <AppShell />
-      </ErrorBoundary>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <EditorShell />
+    </ErrorBoundary>
   );
 }

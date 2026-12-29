@@ -1,5 +1,5 @@
-import { Alert, Box, Button, Typography } from "@mui/material";
 import { Component, type ReactNode } from "react";
+import { Button } from "../components/ui";
 
 interface ErrorBoundaryProps {
   children: ReactNode;
@@ -28,18 +28,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
   render() {
     if (this.state.error) {
       return (
-        <Box sx={{ p: 3, maxWidth: 560, mx: "auto" }}>
-          <Alert severity="error" sx={{ mb: 2 }}>
+        <div className="mx-auto max-w-lg space-y-3 p-6" role="alert">
+          <div className="rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm">
             Something went wrong while displaying this screen. Your saved CV data has not been
             changed.
-          </Alert>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {this.state.error.message}
-          </Typography>
-          <Button variant="contained" onClick={this.handleReload}>
-            Reload app
-          </Button>
-        </Box>
+          </div>
+          <p className="text-sm text-muted-foreground">{this.state.error.message}</p>
+          <Button onClick={this.handleReload}>Reload app</Button>
+        </div>
       );
     }
     return this.props.children;
