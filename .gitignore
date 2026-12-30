@@ -31,6 +31,9 @@ target/
 *.sln
 *.sw?
 
+# Local scratch files
+draft.txt
+
 # Environment / secrets — never commit (SDD §0 rule 8, §12.1)
 .env
 .env.*
