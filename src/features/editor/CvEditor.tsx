@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Palette, Plus, Trash2, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import {
   Button,
@@ -13,6 +13,7 @@ import {
 import { createEntry, createSection, SECTION_TITLES } from "../../domain/factory";
 import { docToText, textToBlock } from "../../domain/richText";
 import type { Entry, Profile, SectionType } from "../../domain/schema";
+import { SECTION_ICONS } from "./sectionIcons";
 import { useEditorStore } from "./store";
 
 function swap<T>(items: T[], index: number, direction: -1 | 1): T[] {
@@ -51,6 +52,14 @@ function IconBtn({
   );
 }
 
+const quiet =
+  "flex gap-1 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100";
+
+function SectionIcon({ type }: { type: SectionType }) {
+  const Icon = SECTION_ICONS[type];
+  return <Icon className="size-5 shrink-0 text-primary" />;
+}
+
 function DocumentSettings() {
   const doc = useEditorStore((state) => state.doc);
   const update = useEditorStore((state) => state.update);
@@ -58,7 +67,14 @@ function DocumentSettings() {
 
   return (
     <Card>
-      <CardHeader title="Document" />
+      <CardHeader
+        title={
+          <span className="flex items-center gap-2">
+            <Palette className="size-5 text-primary" />
+            Design
+          </span>
+        }
+      />
       <CardBody>
         <p className="-mt-1 text-xs text-muted-foreground">Language, page and styling</p>
         <Field label="Language (BCP 47)">
@@ -67,7 +83,7 @@ function DocumentSettings() {
             onChange={(e) => update((d) => (d.language = e.target.value))}
           />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-4">
           <Field label="Page size">
             <Select
               value={settings.pageSize}
@@ -92,7 +108,7 @@ function DocumentSettings() {
             </Select>
           </Field>
         </div>
-        <div className="flex items-end gap-3">
+        <div className="flex items-end gap-4">
           <div className="flex-1">
             <Field label="Accent colour" hint="#rrggbb — affects the CV preview only">
               <Input
@@ -134,15 +150,27 @@ function ProfileEditor() {
 
   return (
     <Card>
-      <CardHeader title="Profile" />
+      <CardHeader
+        title={
+          <span className="flex items-center gap-2">
+            <UserRound className="size-5 text-primary" />
+            Profile
+          </span>
+        }
+      />
       <CardBody>
         <p className="-mt-1 text-xs text-muted-foreground">Header shown on every page</p>
-        {fields.map(([field, label]) => (
-          <Field key={field} label={label}>
-            <Input value={profile[field] ?? ""} onChange={(e) => setField(field, e.target.value)} />
-          </Field>
-        ))}
-        <Field label="Summary (blank line = new paragraph, lines starting with '- ' become a list)">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map(([field, label]) => (
+            <Field key={field} label={label}>
+              <Input
+                value={profile[field] ?? ""}
+                onChange={(e) => setField(field, e.target.value)}
+              />
+            </Field>
+          ))}
+        </div>
+        <Field label="Summary" hint="Blank line for a new paragraph, '- ' for a list item">
           <Textarea
             rows={3}
             value={docToText(profile.summary)}
@@ -174,6 +202,12 @@ function EntryEditor({
   count: number;
 }) {
   const update = useEditorStore((state) => state.update);
+  // New, empty entries start open; filled ones start collapsed.
+  const [open, setOpen] = useState(() => !entry.heading && !entry.subheading);
+  const summary = [entry.heading, entry.subheading].filter(Boolean).join(" · ") || "New entry";
+  const dates = entry.startDate
+    ? `${entry.startDate} – ${entry.endDate || "Present"}`
+    : entry.endDate;
 
   const patch = (field: keyof Omit<Entry, "id" | "body">, value: string) =>
     update((d) => {
@@ -195,50 +229,83 @@ function EntryEditor({
     });
 
   return (
-    <div className="space-y-3 rounded-md border border-border bg-background p-3">
-      <Field label="Heading (role / qualification / name)">
-        <Input value={entry.heading} onChange={(e) => patch("heading", e.target.value)} />
-      </Field>
-      <Field label="Subheading (organisation / issuer)">
-        <Input value={entry.subheading} onChange={(e) => patch("subheading", e.target.value)} />
-      </Field>
-      <div className="grid grid-cols-3 gap-2">
-        <Field label="Location">
-          <Input value={entry.location} onChange={(e) => patch("location", e.target.value)} />
-        </Field>
-        <Field label="Start (YYYY-MM)">
-          <Input value={entry.startDate} onChange={(e) => patch("startDate", e.target.value)} />
-        </Field>
-        <Field label="End (blank = Present)">
-          <Input value={entry.endDate} onChange={(e) => patch("endDate", e.target.value)} />
-        </Field>
+    <div className="border-b border-border/60 pb-2">
+      <div className="group flex items-center gap-2">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className="flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-sm"
+        >
+          <ChevronRight
+            className={`size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+          />
+          <span className="truncate font-medium">{summary}</span>
+          <span className="ml-auto shrink-0 text-xs text-muted-foreground">{dates}</span>
+        </button>
+        <div className={quiet}>
+          <IconBtn label="Move entry up" disabled={index === 0} onClick={() => move(-1)}>
+            <ArrowUp />
+          </IconBtn>
+          <IconBtn label="Move entry down" disabled={index === count - 1} onClick={() => move(1)}>
+            <ArrowDown />
+          </IconBtn>
+          <IconBtn
+            label="Delete entry"
+            danger
+            onClick={() => window.confirm(`Delete "${summary}"?`) && remove()}
+          >
+            <Trash2 />
+          </IconBtn>
+        </div>
       </div>
-      <Field label="Body (blank line = new paragraph, '- ' = list item)">
-        <Textarea
-          rows={3}
-          value={docToText(entry.body)}
-          onChange={(e) =>
-            update((d) => {
-              const target = d.sections
-                .find((s) => s.id === sectionId)
-                ?.entries.find((en) => en.id === entry.id);
-              if (target)
-                target.body = textToBlock(target.body?.id ?? crypto.randomUUID(), e.target.value);
-            })
-          }
-        />
-      </Field>
-      <div className="flex justify-end gap-1">
-        <IconBtn label="Move entry up" disabled={index === 0} onClick={() => move(-1)}>
-          <ArrowUp />
-        </IconBtn>
-        <IconBtn label="Move entry down" disabled={index === count - 1} onClick={() => move(1)}>
-          <ArrowDown />
-        </IconBtn>
-        <IconBtn label="Delete entry" danger onClick={remove}>
-          <Trash2 />
-        </IconBtn>
-      </div>
+      {open && (
+        <div className="space-y-4 py-2 pl-6">
+          <Field label="Title">
+            <Input value={entry.heading} onChange={(e) => patch("heading", e.target.value)} />
+          </Field>
+          <Field label="Organisation">
+            <Input value={entry.subheading} onChange={(e) => patch("subheading", e.target.value)} />
+          </Field>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Location">
+              <Input value={entry.location} onChange={(e) => patch("location", e.target.value)} />
+            </Field>
+            <Field label="Start">
+              <Input
+                placeholder="YYYY-MM"
+                value={entry.startDate}
+                onChange={(e) => patch("startDate", e.target.value)}
+              />
+            </Field>
+            <Field label="End">
+              <Input
+                placeholder="Present"
+                value={entry.endDate}
+                onChange={(e) => patch("endDate", e.target.value)}
+              />
+            </Field>
+          </div>
+          <Field label="Description">
+            <Textarea
+              rows={3}
+              value={docToText(entry.body)}
+              onChange={(e) =>
+                update((d) => {
+                  const target = d.sections
+                    .find((s) => s.id === sectionId)
+                    ?.entries.find((en) => en.id === entry.id);
+                  if (target)
+                    target.body = textToBlock(
+                      target.body?.id ?? crypto.randomUUID(),
+                      e.target.value,
+                    );
+                })
+              }
+            />
+          </Field>
+        </div>
+      )}
     </div>
   );
 }
@@ -265,105 +332,116 @@ export function CvEditor() {
   };
 
   return (
-    <div className="space-y-4">
-      <DocumentSettings />
-      <ProfileEditor />
+    <div className="flex items-start gap-8">
+      <div className="min-w-0 flex-1 space-y-8">
+        <div id="nav-profile">
+          <ProfileEditor />
+        </div>
 
-      {sections.map((section, sectionIndex) => (
-        <Card key={section.id}>
-          <CardHeader
-            title={
-              <input
-                aria-label="Section title"
-                className="w-56 border-b border-transparent bg-transparent text-sm font-semibold focus:border-border focus:outline-none"
-                value={section.title}
-                onChange={(e) =>
-                  update((d) => {
-                    const target = d.sections.find((s) => s.id === section.id);
-                    if (target) target.title = e.target.value;
-                  })
-                }
-              />
-            }
-            action={
-              <div className="flex gap-1">
-                <IconBtn
-                  label="Move section up"
-                  disabled={sectionIndex === 0}
-                  onClick={() => moveSection(section.id, -1)}
+        {sections.map((section, sectionIndex) => (
+          <Card key={section.id}>
+            <span id={`nav-${section.id}`} />
+            <CardHeader
+              title={
+                <span className="flex items-center gap-2">
+                  <SectionIcon type={section.type} />
+                  <input
+                    aria-label="Section title"
+                    className="w-56 border-b border-transparent bg-transparent text-sm font-semibold focus:border-border focus:outline-none"
+                    value={section.title}
+                    onChange={(e) =>
+                      update((d) => {
+                        const target = d.sections.find((s) => s.id === section.id);
+                        if (target) target.title = e.target.value;
+                      })
+                    }
+                  />
+                </span>
+              }
+              action={
+                <div className={quiet}>
+                  <IconBtn
+                    label="Move section up"
+                    disabled={sectionIndex === 0}
+                    onClick={() => moveSection(section.id, -1)}
+                  >
+                    <ArrowUp />
+                  </IconBtn>
+                  <IconBtn
+                    label="Move section down"
+                    disabled={sectionIndex === sections.length - 1}
+                    onClick={() => moveSection(section.id, 1)}
+                  >
+                    <ArrowDown />
+                  </IconBtn>
+                  <IconBtn
+                    label="Delete section"
+                    danger
+                    onClick={() => removeSection(section.id, section.title)}
+                  >
+                    <Trash2 />
+                  </IconBtn>
+                </div>
+              }
+            />
+            <CardBody>
+              {section.entries.map((entry, entryIndex) => (
+                <EntryEditor
+                  key={entry.id}
+                  sectionId={section.id}
+                  entry={entry}
+                  index={entryIndex}
+                  count={section.entries.length}
+                />
+              ))}
+              {section.entries.length === 0 && (
+                <p className="text-sm text-muted-foreground">No entries yet.</p>
+              )}
+              <div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full border-dashed bg-transparent"
+                  onClick={() =>
+                    update((d) => {
+                      const target = d.sections.find((s) => s.id === section.id);
+                      target?.entries.push(createEntry());
+                    })
+                  }
                 >
-                  <ArrowUp />
-                </IconBtn>
-                <IconBtn
-                  label="Move section down"
-                  disabled={sectionIndex === sections.length - 1}
-                  onClick={() => moveSection(section.id, 1)}
-                >
-                  <ArrowDown />
-                </IconBtn>
-                <IconBtn
-                  label="Delete section"
-                  danger
-                  onClick={() => removeSection(section.id, section.title)}
-                >
-                  <Trash2 />
-                </IconBtn>
+                  <Plus /> Add entry
+                </Button>
               </div>
-            }
-          />
+            </CardBody>
+          </Card>
+        ))}
+
+        <Card>
           <CardBody>
-            {section.entries.map((entry, entryIndex) => (
-              <EntryEditor
-                key={entry.id}
-                sectionId={section.id}
-                entry={entry}
-                index={entryIndex}
-                count={section.entries.length}
-              />
-            ))}
-            {section.entries.length === 0 && (
-              <p className="text-sm text-muted-foreground">No entries yet.</p>
-            )}
-            <div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() =>
-                  update((d) => {
-                    const target = d.sections.find((s) => s.id === section.id);
-                    target?.entries.push(createEntry());
-                  })
-                }
-              >
-                <Plus /> Add entry
+            <div className="flex flex-wrap items-end gap-4">
+              <Field label="New section type">
+                <Select
+                  value={newSectionType}
+                  onChange={(e) => setNewSectionType(e.target.value as SectionType)}
+                  className="w-52"
+                >
+                  {(Object.keys(SECTION_TITLES) as SectionType[]).map((type) => (
+                    <option key={type} value={type}>
+                      {SECTION_TITLES[type]}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Button onClick={addSection}>
+                <Plus /> Add section
               </Button>
             </div>
           </CardBody>
         </Card>
-      ))}
-
-      <Card>
-        <CardBody>
-          <div className="flex flex-wrap items-end gap-3">
-            <Field label="New section type">
-              <Select
-                value={newSectionType}
-                onChange={(e) => setNewSectionType(e.target.value as SectionType)}
-                className="w-52"
-              >
-                {(Object.keys(SECTION_TITLES) as SectionType[]).map((type) => (
-                  <option key={type} value={type}>
-                    {SECTION_TITLES[type]}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            <Button onClick={addSection}>
-              <Plus /> Add section
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
+        <div id="nav-design">
+          <DocumentSettings />
+        </div>
+      </div>
     </div>
   );
 }

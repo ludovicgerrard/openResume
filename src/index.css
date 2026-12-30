@@ -40,3 +40,140 @@
   --color-destructive: var(--app-destructive);
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+
+/* Editor / preview stage */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  perspective: 1600px;
+  background: radial-gradient(ellipse at top, var(--color-card), var(--color-background) 70%);
+}
+.pane {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 1.5rem 5rem;
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1.18, 0.36, 1),
+    opacity 0.3s ease,
+    filter 0.3s ease;
+}
+/* room for the left menu (collapsed or expanded) */
+.stage [data-editor-pane] {
+  padding-left: 5rem;
+}
+.stage:has(nav[data-collapsed="false"]) [data-editor-pane] {
+  padding-left: 13rem;
+}
+.pane[data-pos="front"] {
+  z-index: 2;
+}
+.pane[data-pos="right"],
+.pane[data-pos="left"] {
+  z-index: 1;
+  opacity: 0.55;
+  filter: blur(5px) drop-shadow(0 30px 40px rgb(0 0 0 / 0.35));
+}
+/* transparent rather than removed, so the content does not shift sideways */
+.stage[data-moving] .pane,
+.pane[data-pos="right"],
+.pane[data-pos="left"] {
+  scrollbar-color: transparent transparent;
+}
+.pane[data-pos="right"] {
+  transform: translate3d(44%, 0, -450px) rotateY(-28deg);
+}
+.pane[data-pos="left"] {
+  transform: translate3d(-44%, 0, -450px) rotateY(28deg);
+}
+.stage-arrow {
+  --glow: rgb(99 102 241 / 0.2); /* light theme: soft indigo light */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.dark .stage-arrow {
+  --glow: rgb(255 255 255 / 0.14);
+}
+.stage-arrow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to var(--from, left), var(--glow), transparent);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.stage-arrow[data-side="left"] {
+  left: 0;
+  --from: right;
+}
+.stage-arrow[data-side="right"] {
+  right: 14px; /* leaves the scrollbar clickable */
+}
+.stage-arrow svg {
+  position: relative;
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+}
+.stage-arrow:hover::before,
+.stage-arrow:focus-visible::before,
+.stage-arrow:hover svg,
+.stage-arrow:focus-visible svg {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pane {
+    transition: none;
+  }
+}
+
+/* thin visible scrollbars on the panes (hidden only while sliding,
+   see .stage[data-moving] rule above) */
+.pane {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(0 0 0 / 0.25) transparent;
+}
+.pane::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.pane::-webkit-scrollbar-thumb {
+  background: rgb(0 0 0 / 0.25);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.pane::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dark .pane {
+  scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+.dark .pane::-webkit-scrollbar-thumb {
+  background: rgb(255 255 255 / 0.25);
+  background-clip: content-box;
+}
+
+/* Interface type scale: 13px for text, 18px for titles. The CV preview is not affected. */
+header,
+.stage [data-editor-pane],
+.stage > nav {
+  --text-xs: 0.8125rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.8125rem;
+  --text-lg: 1.125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.5;
+  --text-base--line-height: 1.5;
+  --text-lg--line-height: 1.4;
+  font-size: var(--text-sm);
+}

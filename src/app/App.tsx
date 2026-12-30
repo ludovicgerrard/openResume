@@ -6,6 +6,7 @@ import { useEditorStore } from "../features/editor/store";
 import { CvPreview } from "../features/preview/CvPreview";
 import { pingBackend } from "../infrastructure/tauri";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { Stage } from "./Stage";
 
 type ThemeMode = "light" | "dark";
 
@@ -95,9 +96,9 @@ function EditorShell() {
 
   return (
     <div className="flex h-screen flex-col bg-background text-foreground">
-      <header className="flex items-center gap-2 border-b border-border bg-card px-3 py-2">
-        <span className="mr-2 text-base font-semibold whitespace-nowrap">Resume Studio</span>
-        <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+      <header className="flex items-center gap-1 border-b border-border bg-card px-2 py-1 [&_button]:h-7 [&_button]:px-2 [&_button]:text-xs [&_button_svg]:size-3.5">
+        <span className="mr-2 text-sm font-semibold whitespace-nowrap">Resume Studio</span>
+        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
           {fileName(filePath)}
           {dirty ? " *" : ""}
         </span>
@@ -119,7 +120,7 @@ function EditorShell() {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-3 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-sm"
+          className="flex items-center gap-4 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-sm"
         >
           <p className="flex-1">{error} Your current document in the editor is unchanged.</p>
           <Button
@@ -135,18 +136,9 @@ function EditorShell() {
         </div>
       )}
 
-      <main className="flex min-h-0 flex-1">
-        <div className="w-[46%] min-w-[380px] overflow-y-auto border-r border-border p-4">
-          <CvEditor />
-        </div>
-        <div className="flex-1 overflow-y-auto bg-neutral-600 p-6 dark:bg-neutral-900">
-          <div className="flex justify-center">
-            <CvPreview doc={doc} />
-          </div>
-        </div>
-      </main>
+      <Stage editor={<CvEditor />} preview={<CvPreview doc={doc} />} />
 
-      <footer className="flex items-center gap-3 border-t border-border bg-card px-3 py-1.5 text-xs">
+      <footer className="flex items-center gap-4 border-t border-border bg-card px-2 py-2 text-xs">
         <span>{saveLabel}</span>
         <span className="min-w-0 flex-1 truncate text-muted-foreground">
           {filePath ?? "Untitled — use Save As to choose a .cv.json file"}
